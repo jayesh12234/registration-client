@@ -13,6 +13,7 @@ import com.aventstack.extentreports.Status;
 import javafx.stage.Stage;
 import registrationtest.api.AdditionalInfoRequestClient;
 import registrationtest.pojo.output.RID;
+import registrationtest.runapplication.BiometricProfiles;
 import registrationtest.utility.ExtentReportUtil;
 import registrationtest.utility.PropertiesUtil;
 
@@ -48,9 +49,10 @@ public final class BioCorrectionSeed {
         for (int i = 1; i <= 4; i++) {
             seedIdentity.put("score" + i, lowScore);
         }
+        String seedJson = BiometricProfiles.applyNewProfile(seed.toString(), "BioCorrection.json");
 
         RID seedRid = new NewReg().newRegistration(robot, operatorId, operatorPwd, supervisorId, supervisorPwd,
-                stage, seed.toString(), "New", seedIdentity.optString("ageGroup", "ADULT"),
+                stage, seedJson, "New", seedIdentity.optString("ageGroup", "ADULT"),
                 fileName + " (low quality packet for " + PROCESS + ")", context);
         if (seedRid == null || !Boolean.TRUE.equals(seedRid.result)) {
             throw new IllegalStateException("Low quality NEW packet for " + PROCESS + " was not uploaded");
@@ -63,7 +65,12 @@ public final class BioCorrectionSeed {
         ExtentReportUtil.reports.flush();
 
         identity.put("additionalInfoRequestId", requestId);
-        return root.toString();
+        String adultUin = BiometricProfiles.uinFor("NewAdult.json");
+        if (adultUin != null) {
+            identity.put("UIN", adultUin);
+            logger.info("Bio correction packet uses New Adult UIN {}", adultUin);
+        }
+        return BiometricProfiles.applyStoredProfile(root.toString(), "BioCorrection.json");
     }
 
     private static String valueOrDefault(String key, String defaultValue) throws Exception {

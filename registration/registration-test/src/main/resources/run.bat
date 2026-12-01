@@ -28,8 +28,25 @@ if "%HEADLESS%"=="true" (
 )
 
 :configured
+REM Same as entrypoint.sh: the client reads mosip.hostname from props/mosip-application.properties,
+REM so that file is extracted and placed ahead of the jars.
+set CLIENT_HOST=
+for /f "usebackq eol=# tokens=1* delims==" %%a in ("config.properties") do if /i "%%a"=="mosip.hostname" set CLIENT_HOST=%%b
+if not "%CLIENT_HOST%"=="" (
+    if exist client-config rmdir /s /q client-config
+    mkdir client-config
+    for %%j in (lib\registration-services-*.jar) do jre\bin\jar xf "%%j" props/mosip-application.properties
+    if exist props\mosip-application.properties (
+        powershell -NoProfile -Command "$p='props/mosip-application.properties'; $h='%CLIENT_HOST%'; (Get-Content $p) -replace '^mosip\.hostname=.*','mosip.hostname='+$h -replace '^mosip\.client\.upgrade\.server\.url=.*','mosip.client.upgrade.server.url=https://'+$h | Set-Content $p"
+        mkdir client-config\props 2>nul
+        move /y props\mosip-application.properties client-config\props\ >nul
+        rmdir props 2>nul
+    )
+)
+set CP_PREFIX=
+if exist client-config\props\mosip-application.properties set CP_PREFIX=client-config;
 echo === Environment setup ===
-jre\bin\java -Dpath.config=/config.properties -Dfile.encoding=UTF-8 --add-opens java.base/java.lang=ALL-UNNAMED -cp "registration-test.jar;setuplib/*" registrationtest.runapplication.EnvironmentSetup > setup.log 2>&1
+jre\bin\java -Dpath.config=/config.properties -Dmosip.hostname=%CLIENT_HOST% -Dfile.encoding=UTF-8 --add-opens java.base/java.lang=ALL-UNNAMED -cp "%CP_PREFIX%registration-test.jar;setuplib/*" registrationtest.runapplication.EnvironmentSetup > setup.log 2>&1
 set SETUP_EXIT=%ERRORLEVEL%
 type setup.log
 if not "%SETUP_EXIT%"=="0" (
@@ -55,7 +72,7 @@ if errorlevel 1 exit /b 1
 
 :initial
 echo === Initial launch ===
-jre\bin\java %HEADLESS_DEFINE% %* %HEADLESS_ARGS% -Dpath.config=/config.properties -Dmodule.run=initiallaunch -Dfile.encoding=UTF-8 -Djdbc.drivers=org.apache.derby.jdbc.EmbeddedDriver --add-modules=javafx.controls,javafx.fxml,javafx.base,javafx.web,javafx.swing,javafx.graphics --add-exports javafx.graphics/com.sun.javafx.sg.prism=ALL-UNNAMED --add-exports javafx.graphics/com.sun.javafx.application=ALL-UNNAMED --add-opens java.base/java.lang=ALL-UNNAMED -cp "registration-test.jar;lib/*;testlib/*" registrationtest.runapplication.RegistrationMain > startup.log 2>&1
+jre\bin\java %HEADLESS_DEFINE% %* %HEADLESS_ARGS% -Dpath.config=/config.properties -Dmodule.run=initiallaunch -Dfile.encoding=UTF-8 -Djdbc.drivers=org.apache.derby.jdbc.EmbeddedDriver --add-modules=javafx.controls,javafx.fxml,javafx.base,javafx.web,javafx.swing,javafx.graphics --add-exports javafx.graphics/com.sun.javafx.sg.prism=ALL-UNNAMED --add-exports javafx.graphics/com.sun.javafx.application=ALL-UNNAMED --add-opens java.base/java.lang=ALL-UNNAMED -Dmosip.hostname=%CLIENT_HOST% -cp "%CP_PREFIX%registration-test.jar;lib/*;testlib/*" registrationtest.runapplication.RegistrationMain > startup.log 2>&1
 set LAUNCH_EXIT=%ERRORLEVEL%
 if exist startup.log copy /y startup.log startup-initial.log >nul
 if not "%LAUNCH_EXIT%"=="0" (
@@ -64,7 +81,7 @@ if not "%LAUNCH_EXIT%"=="0" (
 )
 
 echo === Full suite ===
-jre\bin\java %HEADLESS_DEFINE% %* %HEADLESS_ARGS% -Dpath.config=/config.properties -Dfile.encoding=UTF-8 -Djdbc.drivers=org.apache.derby.jdbc.EmbeddedDriver --add-modules=javafx.controls,javafx.fxml,javafx.base,javafx.web,javafx.swing,javafx.graphics --add-exports javafx.graphics/com.sun.javafx.sg.prism=ALL-UNNAMED --add-exports javafx.graphics/com.sun.javafx.application=ALL-UNNAMED --add-opens java.base/java.lang=ALL-UNNAMED -cp "registration-test.jar;lib/*;testlib/*" registrationtest.runapplication.RegistrationMain > startup.log 2>&1
+jre\bin\java %HEADLESS_DEFINE% %* %HEADLESS_ARGS% -Dpath.config=/config.properties -Dfile.encoding=UTF-8 -Djdbc.drivers=org.apache.derby.jdbc.EmbeddedDriver --add-modules=javafx.controls,javafx.fxml,javafx.base,javafx.web,javafx.swing,javafx.graphics --add-exports javafx.graphics/com.sun.javafx.sg.prism=ALL-UNNAMED --add-exports javafx.graphics/com.sun.javafx.application=ALL-UNNAMED --add-opens java.base/java.lang=ALL-UNNAMED -Dmosip.hostname=%CLIENT_HOST% -cp "%CP_PREFIX%registration-test.jar;lib/*;testlib/*" registrationtest.runapplication.RegistrationMain > startup.log 2>&1
 exit /b %ERRORLEVEL%
 
 :checkvalue

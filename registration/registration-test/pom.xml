@@ -75,6 +75,21 @@
          </exclusions>
       </dependency>
       <dependency>
+         <groupId>io.mosip.biometric.util</groupId>
+         <artifactId>biometrics-util</artifactId>
+         <version>${mosip.biometric.util.version}</version>
+      </dependency>
+      <dependency>
+         <groupId>com.github.jai-imageio</groupId>
+         <artifactId>jai-imageio-core</artifactId>
+         <version>1.4.0</version>
+      </dependency>
+      <dependency>
+         <groupId>com.github.jai-imageio</groupId>
+         <artifactId>jai-imageio-jpeg2000</artifactId>
+         <version>1.4.0</version>
+      </dependency>
+      <dependency>
          <groupId>org.postgresql</groupId>
          <artifactId>postgresql</artifactId>
          <version>42.7.5</version>

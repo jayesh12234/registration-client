@@ -12,6 +12,7 @@ import io.mosip.registration.preloader.ClientPreLoader;
 import org.apache.commons.io.IOUtils;
 import org.testfx.api.FxRobot;
 import com.aventstack.extentreports.Status;
+import registrationtest.api.ProcessedUinClient;
 import registrationtest.pojo.output.RID;
 import registrationtest.testcases.*;
 import registrationtest.utility.DateUtil;
@@ -33,6 +34,19 @@ public class RegistrationMain {
     static String[] Strinrid;
     static RID rid1, rid2, rid3, rid4, rid5, rid6;
     static String process, ageGroup;
+
+    /** Wait until registration processor marks this RID processed, and record that in the extent report. */
+    private static void reportProcessedStatus(RID rid) throws Exception {
+        if (rid == null || !Boolean.TRUE.equals(rid.result) || rid.rid == null || rid.rid.isBlank()) {
+            return;
+        }
+        String status = ProcessedUinClient.waitForProcessed(rid.rid.trim(),
+                Long.parseLong(BiometricProfiles.waitSeconds()));
+        if (ExtentReportUtil.test1 != null) {
+            ExtentReportUtil.test1.info("Registration status " + status + " for RID " + rid.rid.trim());
+        }
+        logger.info("Registration status {} for RID {}", status, rid.rid.trim());
+    }
 
     public static void invokeRegClient(String operatorId, String operatorPwd, String supervisorId, String supervisorPwd,
         String reviewerUserid, String reviewerpwd) {
@@ -59,8 +73,8 @@ public class RegistrationMain {
                     keepClientInFront(ClientApplication.getPrimaryStage());
                     ExtentReportUtil.ExtentSetting();
 
-                    LinkedHashMap<String, String> map = readJsonFileText(
-                            readFolderJsonList(PropertiesUtil.getKeyValue("datadir")));
+                    LinkedHashMap<String, String> map = orderScenarios(readJsonFileText(
+                            readFolderJsonList(PropertiesUtil.getKeyValue("datadir"))));
                     
 
                     String manualFlag = PropertiesUtil.getKeyValue("manual");
@@ -82,35 +96,64 @@ public class RegistrationMain {
                             case "New":
                                 rid1 = null;
                                 ageGroup = JsonUtil.JsonObjParsing(jsonContent, "ageGroup");
+                                jsonContent = BiometricProfiles.applyNewProfile(jsonContent, fileName);
+                                MockMdsServer.restart();
+                                try {
                                 rid1 = loginNewRegLogout.newRegistration(robot, operatorId, operatorPwd, supervisorId,
                                         supervisorPwd, ClientApplication.getPrimaryStage(), jsonContent, process, ageGroup,
                                         fileName, ClientApplication.getApplicationContext());
+                                if (rid1 != null && Boolean.TRUE.equals(rid1.result) && rid1.rid != null
+                                        && !rid1.rid.isBlank()) {
+                                    String uin = ProcessedUinClient.waitForUin(rid1.rid.trim(),
+                                            Long.parseLong(BiometricProfiles.waitSeconds()));
+                                    BiometricProfiles.remember(fileName, uin);
+                                    ExtentReportUtil.test1.info("Processed UIN " + uin + " for RID " + rid1.rid.trim()
+                                            + " persona " + BiometricProfiles.persona(fileName));
+                                    logger.info("UIN {} for persona {}", uin, BiometricProfiles.persona(fileName));
+                                }
                                 if (rid1 != null) {
                                     logger.info("RID RESULTS-" + rid1.result + "\t" + rid1.ridDateTime + "\t" + rid1.rid);
                                 }
                                 ExtentReportUtil.reports.flush();
+                                } finally {
+                                    MockMdsServer.stop();
+                                }
                                 break;
                             case "Lost":
                                 rid2 = null;
                                 ageGroup = JsonUtil.JsonObjParsing(jsonContent, "ageGroup");
+                                jsonContent = BiometricProfiles.applyStoredIdentity(jsonContent, fileName);
+                                MockMdsServer.restart();
+                                try {
                                 rid2 = lostUINLogout.lostRegistration(robot, operatorId, operatorPwd, supervisorId,
                                         supervisorPwd, ClientApplication.getPrimaryStage(), jsonContent, process, ageGroup,
                                         fileName, ClientApplication.getApplicationContext());
+                                reportProcessedStatus(rid2);
                                 if (rid2 != null) {
                                     logger.info("RID RESULTS-" + rid2.result + "\t" + rid2.ridDateTime + "\t" + rid2.rid);
                                 }
                                 ExtentReportUtil.reports.flush();
+                                } finally {
+                                    MockMdsServer.stop();
+                                }
                                 break;
                             case "Update":
                                 rid5 = null;
                                 ageGroup = JsonUtil.JsonObjParsing(jsonContent, "ageGroup");
+                                jsonContent = BiometricProfiles.applyStoredIdentity(jsonContent, fileName);
+                                MockMdsServer.restart();
+                                try {
                                 rid5 = updatereg.updateRegistration(robot, operatorId, operatorPwd, supervisorId,
                                         supervisorPwd, ClientApplication.getPrimaryStage(), jsonContent, process, ageGroup,
                                         fileName, ClientApplication.getApplicationContext());
+                                reportProcessedStatus(rid5);
                                 if (rid5 != null) {
                                     logger.info("RID RESULTS-" + rid5.result + "\t" + rid5.ridDateTime + "\t" + rid5.rid);
                                 }
                                 ExtentReportUtil.reports.flush();
+                                } finally {
+                                    MockMdsServer.stop();
+                                }
                                 break;
                             case "bioCorrection":
                                 rid1 = null;
@@ -131,6 +174,7 @@ public class RegistrationMain {
                                 rid1 = bioCorrection.bioCorrection(robot, operatorId, operatorPwd, supervisorId,
                                         supervisorPwd, ClientApplication.getPrimaryStage(), jsonContent, process, ageGroup,
                                         fileName, ClientApplication.getApplicationContext());
+                                reportProcessedStatus(rid1);
                                 if (rid1 != null) {
                                     logger.info("RID RESULTS-" + rid1.result + "\t" + rid1.ridDateTime + "\t" + rid1.rid);
                                 }
@@ -260,6 +304,10 @@ public class RegistrationMain {
             System.setProperty("file.encoding", "UTF-8");
             System.setProperty("derby.ui.codeset", "UTF-8");
             System.setProperty("jdbc.drivers", "org.apache.derby.jdbc.EmbeddedDriver");
+            String configuredHost = PropertiesUtil.getKeyValue("mosip.hostname");
+            if (configuredHost != null && !configuredHost.isBlank()) {
+                System.setProperty("mosip.hostname", configuredHost.trim());
+            }
             HeadlessMode.configure();
             Runtime.getRuntime().addShutdownHook(new Thread(MockMdsServer::stop, "mock-mds-stop"));
             MockMdsServer.start();
@@ -295,6 +343,37 @@ public class RegistrationMain {
             stage.setAlwaysOnTop(true);
             stage.toFront();
         });
+    }
+
+    /**
+     * New packets run before update and lost so the UIN and biometric profile exist before those flows.
+     * Operator onboarding stays first.
+     */
+    static LinkedHashMap<String, String> orderScenarios(LinkedHashMap<String, String> scenarios) {
+        LinkedHashMap<String, String> ordered = new LinkedHashMap<>();
+        scenarios.entrySet().stream()
+                .sorted(java.util.Map.Entry.comparingByKey(java.util.Comparator
+                        .comparingInt((String name) -> scenarioRank(name, scenarios.get(name)))
+                        .thenComparing(name -> name)))
+                .forEach(entry -> ordered.put(entry.getKey(), entry.getValue()));
+        return ordered;
+    }
+
+    private static int scenarioRank(String fileName, String jsonContent) {
+        try {
+            String flow = JsonUtil.JsonObjParsing(jsonContent, PropertiesUtil.getKeyValue("process"));
+            return switch (flow) {
+            case "InitialLaunch", "OperatorOnboard", "ReviewerOnboard" -> 0;
+            case "New" -> 1;
+            case "bioCorrection" -> 2;
+            case "Update" -> 3;
+            case "Lost" -> 4;
+            default -> 5;
+            };
+        } catch (Exception e) {
+            logger.info("Could not read process for {}", fileName);
+            return 5;
+        }
     }
 
     public static String[] readFolderJsonList(String key) {

@@ -119,6 +119,21 @@ public final class MockMdsServer {
         throw new IllegalStateException("Mock MDS did not open port " + PORT + " within " + START_TIMEOUT_MS + "ms. See " + runDir.resolve("mockmds.log"));
     }
 
+    /** Stops Mock MDS and starts it again so the next scenario loads a new biometric profile. */
+    public static void restart() throws IOException {
+        stop();
+        long deadline = System.currentTimeMillis() + 10_000;
+        while (isListening() && System.currentTimeMillis() < deadline) {
+            try {
+                Thread.sleep(200);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new IOException("Interrupted while restarting Mock MDS", e);
+            }
+        }
+        start();
+    }
+
     /** Stops the Mock MDS process this class started. A Mock MDS that was already running is left alone. */
     public static void stop() {
         Process running = process;

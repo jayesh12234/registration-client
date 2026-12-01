@@ -76,6 +76,11 @@ public final class ApitestCommonsBootstrap {
         }
         map.put("keycloak-external-url", keycloakUrl);
         map.put("keycloak-realm-id", optional("setup.keycloak.realm", "mosip"));
+        String keycloakAdminPassword = optional("setup.keycloak.adminPassword", null);
+        if (keycloakAdminPassword != null) {
+            map.put("keycloak_UserName", optional("setup.keycloak.adminUser", "admin"));
+            map.put("keycloak_Password", keycloakAdminPassword);
+        }
         map.put("mosip_testrig_client_id", optional("setup.keycloak.clientId", "mosip-testrig-client"));
         map.put("mosip_testrig_client_secret", require("mosip_testrig_client_secret"));
         map.put("mosip_admin_client_id", require("setup.admin.clientId"));
