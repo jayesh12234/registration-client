@@ -165,19 +165,19 @@
     ],
     "residenceStatus": [
       {
-        "language": "hin",
-        "value": "परदेशी",     
-        "code":"FR"
+        "language": "eng",
+        "value": "Non-Foreigner",
+        "code": "NFR"
       },
       {
-        "language": "kan",
-        "value": "ವಿದೇಶಿ",     
-        "code":"FR"
+        "language": "fra",
+        "value": "Non-étranger",
+        "code": "NFR"
       },
       {
-        "language": "tam",
-        "value": "வெளிநாட்டவர்",     
-        "code":"FR"
+        "language": "ara",
+        "value": "غير أجنبي",
+        "code": "NFR"
       }
     ],
     "addressLine3": [

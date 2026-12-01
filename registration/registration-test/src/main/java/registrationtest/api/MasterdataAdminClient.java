@@ -215,6 +215,15 @@ public class MasterdataAdminClient {
         return null;
     }
 
+    public Response authorizedGet(String url) {
+        Response response = authorized().get(url);
+        if (response.getStatusCode() < 200 || response.getStatusCode() >= 300) {
+            throw new IllegalStateException("GET " + url + " failed with HTTP status " + response.getStatusCode()
+                    + ": " + response.getBody().asString());
+        }
+        return response;
+    }
+
     private RequestSpecification authorized() {
         return RestAssured.given()
                 .config(HTTP_CONFIG)

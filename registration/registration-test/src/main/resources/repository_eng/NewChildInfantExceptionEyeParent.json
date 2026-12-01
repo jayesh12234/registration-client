@@ -128,7 +128,7 @@
 		"residenceStatus": [
 			{
 				"language": "fra",
-				"value": "Étrangère"
+				"value": "Non-étranger"
 			},
 			{
 				"language": "ara",
@@ -136,7 +136,7 @@
 			},
 			{
 				"language": "eng",
-				"value": "Foreigner"
+				"value": "Non-Foreigner"
 			}
 		],
 		"addressLine3": [

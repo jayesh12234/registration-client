@@ -117,14 +117,14 @@
 	  } ],
   "residenceStatus" : [ {
     "language" : "fra",
-    "value" : "Étrangère"
+    "value" : "Non-étranger"
   }, {
     "language" : "ara",
     "value" :"غير أجنبي"
   },
   {
 	    "language" : "eng",
-	    "value" :"Foreigner"
+	    "value" :"Non-Foreigner"
 	  } ],
   "addressLine3" :[ {
 	    "language" : "eng",

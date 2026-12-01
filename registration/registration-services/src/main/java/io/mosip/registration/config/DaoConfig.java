@@ -118,6 +118,12 @@ public class DaoConfig extends HibernateDaoConfig {
 			keys.keySet().forEach( k -> {
 				applicationContext.getApplicationMap().put((String) k, keys.get(k));
 			});
+			// registration-test passes the target host as a system property. The file default
+			// (dev2.mosip.net) is not the API host, and a failed health check is shown as "no internet".
+			String configuredHost = System.getProperty("mosip.hostname");
+			if (configuredHost != null && !configuredHost.isBlank()) {
+				applicationContext.getApplicationMap().put("mosip.hostname", configuredHost.trim());
+			}
 
 		} catch (Exception e) {
 			LOGGER.error(LOGGER_CLASS_NAME, APPLICATION_NAME, APPLICATION_ID,

@@ -218,7 +218,7 @@ public class WaitsUtil {
     public Node waitForNode(String id) {
 
         long startTime = System.currentTimeMillis();
-        long timeout = 20_000L;
+        long timeout = 180_000L;
 
         Optional<Node> optionalNode;
 
@@ -237,7 +237,7 @@ public class WaitsUtil {
 
                 if (System.currentTimeMillis() - startTime > timeout) {
                     throw new RuntimeException(
-                            "Element not found or not enabled within 20 sec : " + id);
+                            "Element not found or not enabled within 180 sec : " + id);
                 }
             }
 

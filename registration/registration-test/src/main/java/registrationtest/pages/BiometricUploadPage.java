@@ -9,6 +9,7 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Optional;
 
+import org.json.JSONObject;
 import org.testfx.api.FxRobot;
 import org.testfx.util.WaitForAsyncUtils;
 
@@ -114,15 +115,11 @@ public class BiometricUploadPage {
 		this.attemptSlap = attemptSlap;
 	}
 
-	public void exceptionsIrisDouble(String idBioType, String idModality, String jsonContent, String subType) {
+	public void exceptionsIrisDouble(String idBioType, String idModality, String jsonContent, List<String> listException) {
 
-		logger.info("  Bio attributes upload with List");
-
-		List<String> listException = null;
+		logger.info("Iris exception capture {}", listException);
 		Boolean flag = false;
 		try {
-			listException = exceptionList(jsonContent);
-			// IRIS DOUBLE
 			clickModality(idBioType, idModality);
 
 			if (listException.contains("leftEye") && listException.contains("rightEye")) {
@@ -137,7 +134,7 @@ public class BiometricUploadPage {
 			if (flag == false)
 				clickScanBtn(idBioType, jsonContent, idModality);
 		} catch (Exception e) {
-			logger.error("", e);
+			logger.error("Iris exception capture failed", e);
 		}
 	}
 
@@ -479,22 +476,50 @@ public class BiometricUploadPage {
 	 * @throws InterruptedException
 	 * @throws IOException
 	 */
+	/**
+	 * Introducer capture must present the biometrics of the UIN typed as introducer.
+	 * The child or infant capture keeps identity.profile, which is a different profile.
+	 */
+	private String identityUsingIntroducerProfile(String identity) {
+		try {
+			String introducerProfile = JsonUtil.getOptionalIdentityValue(identity, "introducerProfile");
+			if (introducerProfile == null || introducerProfile.isBlank()) {
+				logger.info("No introducerProfile in test data; introducer capture uses the applicant profile");
+				return identity;
+			}
+			JSONObject root = new JSONObject(identity);
+			root.getJSONObject("identity").put("profile", introducerProfile);
+			logger.info("Introducer capture uses profile {}", introducerProfile);
+			return root.toString();
+		} catch (Exception e) {
+			logger.error("Could not switch Mock MDS profile for introducer capture", e);
+			return identity;
+		}
+	}
+
 	public void newRegbioUpload(String subtype, List<String> list, String id, String identity, String ageGroup) {
 
 		try {
 
 			logger.info("Bio attributes upload with List");
-
-			List<String> listException = exceptionList(identity);
-			if (listException == null) {
+			List<String> listException;
+			if ("introducer".equalsIgnoreCase(subtype)) {
+				identity = identityUsingIntroducerProfile(identity);
+				// The introducer is a full adult registration, so the child's eye or finger
+				// exception must not be applied to that capture.
 				listException = new ArrayList<>();
+			} else {
+				listException = exceptionList(identity);
+				if (listException == null) {
+					listException = new ArrayList<>();
+				}
 			}
 
 // ================= IRIS =================
 			if (hasIris(list)) {
 
 				if (hasIrisException(listException)) {
-					exceptionsIrisDouble(id, id + IRIS_DOUBLE, identity, subtype);
+					exceptionsIrisDouble(id, id + IRIS_DOUBLE, identity, listException);
 				} else {
 					bioScan(id, id + IRIS_DOUBLE, identity);
 				}
